@@ -1,0 +1,1476 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Term Assurance Premium Calculator — IALM (2012-14)</title>
+    <meta
+      name="description"
+      content="Single-page actuarial term assurance premium calculator using the Indian Assured Lives Mortality (2012-14) table."
+    />
+    <style>
+      /* =======================================================================
+         Design System & Typography (Clean, single-file CSS — no external libs)
+         ======================================================================= */
+      :root {
+        --bg-canvas: #f6f8fa;
+        --bg-surface: #ffffff;
+        --bg-subtle: #f1f5f9;
+        --border-hairline: #dce3ec;
+        --border-strong: #cbd5e1;
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #64748b;
+        --accent: #0c4a6e;
+        --accent-hover: #075985;
+        --accent-soft: #f0f9ff;
+        --error-text: #b91c1c;
+        --error-bg: #fef2f2;
+        --error-border: #fecaca;
+        --valid-text: #047857;
+        --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        font-family: var(--font-sans);
+        color: var(--text-primary);
+        background-color: var(--bg-canvas);
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      .tabular-nums {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Top Header */
+      .site-header {
+        background-color: var(--bg-surface);
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .header-inner {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 16px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .brand-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--text-primary);
+        white-space: nowrap;
+      }
+
+      .header-nav {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+      }
+
+      .header-nav a {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .header-nav a:hover {
+        color: var(--text-primary);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+
+      .btn-reset {
+        appearance: none;
+        border: none;
+        background-color: var(--accent);
+        color: #ffffff;
+        font-family: var(--font-sans);
+        font-size: 13px;
+        font-weight: 500;
+        padding: 9px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 150ms ease;
+      }
+
+      .btn-reset:hover {
+        background-color: var(--accent-hover);
+      }
+
+      .btn-reset:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      /* Main Layout */
+      .container {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 28px 24px 48px;
+      }
+
+      .intro {
+        max-width: 760px;
+        margin-bottom: 24px;
+      }
+
+      .intro h1 {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        text-wrap: balance;
+      }
+
+      .intro p {
+        margin: 8px 0 0;
+        font-size: 14px;
+        color: var(--text-secondary);
+      }
+
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
+
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .panel {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 10px;
+        padding: 24px;
+      }
+
+      .panel-header {
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--bg-subtle);
+        margin-bottom: 18px;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .panel-subtitle {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      /* Input Grid */
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .field-full {
+        grid-column: 1 / -1;
+      }
+
+      .field label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-primary);
+        margin-bottom: 6px;
+      }
+
+      .field input {
+        width: 100%;
+        padding: 9px 11px;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 14px;
+        color: var(--text-primary);
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+      }
+
+      .field input:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(12, 74, 110, 0.12);
+      }
+
+      .field input.is-invalid {
+        border-color: var(--error-text);
+      }
+
+      .field input.is-invalid:focus {
+        box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.14);
+      }
+
+      .field-hint {
+        margin-top: 5px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .field-error {
+        margin-top: 5px;
+        font-size: 12px;
+        color: var(--error-text);
+      }
+
+      .assumptions-list {
+        margin: 20px 0 0;
+        padding: 14px 0 0;
+        border-top: 1px solid var(--bg-subtle);
+        font-size: 12px;
+        color: var(--text-secondary);
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      /* Error Banner */
+      .error-banner {
+        display: none;
+        padding: 14px 16px;
+        border-radius: 8px;
+        border: 1px solid var(--error-border);
+        background-color: var(--error-bg);
+        color: var(--error-text);
+        font-size: 13px;
+        margin-bottom: 18px;
+      }
+
+      .error-banner.visible {
+        display: block;
+      }
+
+      .error-banner strong {
+        display: block;
+        margin-bottom: 6px;
+      }
+
+      .error-banner ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+
+      .error-banner li + li {
+        margin-top: 3px;
+      }
+
+      /* Primary Premium Metrics */
+      .metrics-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+      }
+
+      .metric-block {
+        padding-right: 16px;
+        border-right: 1px solid var(--border-hairline);
+      }
+
+      .metric-block:last-child {
+        padding-right: 0;
+        border-right: none;
+      }
+
+      .metric-label {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-muted);
+      }
+
+      .metric-value {
+        margin: 6px 0 0;
+        font-size: 24px;
+        font-weight: 600;
+        color: var(--text-primary);
+        letter-spacing: -0.01em;
+      }
+
+      .metric-block.highlight .metric-label {
+        color: var(--accent);
+      }
+
+      .metric-block.highlight .metric-value {
+        color: var(--accent);
+      }
+
+      .metric-note {
+        margin: 6px 0 0;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      /* Office Premium Breakdown */
+      .breakdown-section {
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1px solid var(--bg-subtle);
+      }
+
+      .breakdown-title {
+        margin: 0 0 12px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .breakdown-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .breakdown-item-label {
+        margin: 0;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .breakdown-item-value {
+        margin: 4px 0 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .breakdown-item-formula {
+        margin: 3px 0 0;
+        font-size: 11px;
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+      }
+
+      /* How This Was Calculated */
+      .formula-steps {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .formula-step {
+        padding: 14px 0;
+        border-bottom: 1px solid var(--bg-subtle);
+      }
+
+      .formula-step:first-child {
+        padding-top: 0;
+      }
+
+      .formula-step:last-child {
+        padding-bottom: 0;
+        border-bottom: none;
+      }
+
+      .formula-step-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .formula-step-desc {
+        margin: 4px 0 8px;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+
+      .formula-box {
+        background-color: var(--bg-subtle);
+        border-radius: 6px;
+        padding: 10px 14px;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 12.5px;
+        color: var(--text-primary);
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      /* Year-by-Year Schedule Table */
+      .schedule-panel {
+        margin-top: 24px;
+      }
+
+      .table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        border: 1px solid var(--border-hairline);
+        border-radius: 8px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      thead th {
+        background-color: var(--bg-subtle);
+        color: var(--text-secondary);
+        font-weight: 600;
+        font-size: 12px;
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border-hairline);
+        white-space: nowrap;
+      }
+
+      thead th.num,
+      tbody td.num,
+      tfoot td.num {
+        text-align: right;
+      }
+
+      tbody td {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--bg-subtle);
+        color: var(--text-primary);
+        white-space: nowrap;
+      }
+
+      tbody tr:hover {
+        background-color: #f8fafc;
+      }
+
+      tfoot td {
+        background-color: var(--bg-subtle);
+        font-weight: 600;
+        padding: 10px 12px;
+        border-top: 1px solid var(--border-hairline);
+        color: var(--text-primary);
+        white-space: nowrap;
+      }
+
+      .site-footer {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 24px 32px;
+        font-size: 12px;
+        color: var(--text-muted);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      /* Responsive Adjustments */
+      @media (max-width: 960px) {
+        .workspace-grid {
+          grid-template-columns: 1fr;
+        }
+        .metrics-row {
+          grid-template-columns: 1fr;
+        }
+        .metric-block {
+          padding-right: 0;
+          padding-bottom: 14px;
+          border-right: none;
+          border-bottom: 1px solid var(--border-hairline);
+        }
+        .metric-block:last-child {
+          padding-bottom: 0;
+          border-bottom: none;
+        }
+        .breakdown-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 640px) {
+        .header-nav {
+          display: none;
+        }
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
+        .breakdown-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Top Header -->
+    <header class="site-header">
+      <div class="header-inner">
+        <p class="brand-title">Term Assurance Premium Calculator</p>
+        <nav class="header-nav" aria-label="Page sections">
+          <a href="#inputs-section">Inputs</a>
+          <a href="#results-section">Results</a>
+          <a href="#formulas-section">How This Was Calculated</a>
+          <a href="#schedule-section">Year-by-Year Table</a>
+        </nav>
+        <button type="button" id="reset-btn" class="btn-reset">Reset Defaults</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="intro">
+        <h1>Level-Premium Term Assurance Calculator</h1>
+        <p>
+          Indian Assured Lives Mortality (2012-14), male, medically underwritten, age last birthday (ages 2 to 115).
+          Full floating-point precision is preserved through all intermediate steps; displayed Rupee values are rounded
+          to 2 decimals.
+        </p>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- Left Column: Inputs -->
+        <section id="inputs-section" class="panel" aria-labelledby="inputs-heading">
+          <div class="panel-header">
+            <h2 id="inputs-heading" class="panel-title">Policy &amp; Actuarial Inputs</h2>
+            <p class="panel-subtitle">Changes recalculate automatically</p>
+          </div>
+
+          <form id="calculator-form" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="input-x">Age at entry x (years)</label>
+                <input id="input-x" type="number" step="1" min="18" max="65" value="30" />
+                <span class="field-hint">Integer 18 to 65</span>
+                <span id="error-x" class="field-error" aria-live="polite"></span>
+              </div>
+
+              <div class="field">
+                <label for="input-n">Policy term n (years)</label>
+                <input id="input-n" type="number" step="1" min="1" max="97" value="20" />
+                <span class="field-hint">n ≥ 1 and x + n ≤ 115</span>
+                <span id="error-n" class="field-error" aria-live="polite"></span>
+              </div>
+
+              <div class="field field-full">
+                <label for="input-S">Sum assured S (₹)</label>
+                <input id="input-S" type="number" step="any" min="1" value="1000000" />
+                <span class="field-hint">Death benefit paid at end of year of death</span>
+                <span id="error-S" class="field-error" aria-live="polite"></span>
+              </div>
+
+              <div class="field">
+                <label for="input-i">Interest rate i (% / yr)</label>
+                <input id="input-i" type="number" step="any" value="5" />
+                <span class="field-hint">Constant annual rate</span>
+                <span id="error-i" class="field-error" aria-live="polite"></span>
+              </div>
+
+              <div class="field">
+                <label for="input-m">Mortality as % of table m</label>
+                <input id="input-m" type="number" step="any" value="75" />
+                <span class="field-hint">m &gt; 0 (100% = full table)</span>
+                <span id="error-m" class="field-error" aria-live="polite"></span>
+              </div>
+
+              <div class="field">
+                <label for="input-e">Expense loading e (% of P)</label>
+                <input id="input-e" type="number" step="any" value="10" />
+                <span class="field-hint">e + p &lt; 100%</span>
+                <span id="error-e" class="field-error" aria-live="polite"></span>
+              </div>
+
+              <div class="field">
+                <label for="input-p">Profit loading p (% of P)</label>
+                <input id="input-p" type="number" step="any" value="5" />
+                <span class="field-hint">Percentage of office premium</span>
+                <span id="error-p" class="field-error" aria-live="polite"></span>
+              </div>
+
+              <div class="field field-full">
+                <label for="input-F">Fixed initial expense F (₹ / policy)</label>
+                <input id="input-F" type="number" step="any" value="500" />
+                <span class="field-hint">Incurred once at policy issue</span>
+                <span id="error-F" class="field-error" aria-live="polite"></span>
+              </div>
+            </div>
+          </form>
+
+          <ul class="assumptions-list">
+            <li>• Level-premium term assurance; no bonuses, maturity, or surrender value.</li>
+            <li>• Premiums paid annually in advance while alive; no lapses assumed.</li>
+            <li>• Death benefit paid at the end of the policy year of death.</li>
+          </ul>
+        </section>
+
+        <!-- Right Column: Results & How This Was Calculated -->
+        <div class="stack">
+          <section id="results-section" class="panel" aria-labelledby="results-heading">
+            <div class="panel-header">
+              <h2 id="results-heading" class="panel-title">Premium Results</h2>
+              <p id="results-subtitle" class="panel-subtitle"></p>
+            </div>
+
+            <div id="validation-banner" class="error-banner" role="alert">
+              <strong>Please correct the following input errors:</strong>
+              <ul id="validation-list"></ul>
+            </div>
+
+            <div class="metrics-row">
+              <div class="metric-block">
+                <p class="metric-label">Single Net Premium (S × A)</p>
+                <p id="out-single-net" class="metric-value tabular-nums">—</p>
+                <p class="metric-note">Lump-sum expected PV of benefit</p>
+              </div>
+
+              <div class="metric-block">
+                <p class="metric-label">Annual Net Premium (S × A / a)</p>
+                <p id="out-annual-net" class="metric-value tabular-nums">—</p>
+                <p class="metric-note">Pure risk premium per year</p>
+              </div>
+
+              <div class="metric-block highlight">
+                <p class="metric-label">Annual Office Premium (P)</p>
+                <p id="out-office" class="metric-value tabular-nums">—</p>
+                <p class="metric-note">Payable annually in advance</p>
+              </div>
+            </div>
+
+            <div class="breakdown-section">
+              <h3 class="breakdown-title">Annual Office Premium Breakdown</h3>
+              <div class="breakdown-grid">
+                <div>
+                  <p class="breakdown-item-label">Benefits</p>
+                  <p id="out-bd-benefits" class="breakdown-item-value tabular-nums">—</p>
+                  <p class="breakdown-item-formula">S × A / a</p>
+                </div>
+
+                <div>
+                  <p class="breakdown-item-label">Expenses</p>
+                  <p id="out-bd-expenses" class="breakdown-item-value tabular-nums">—</p>
+                  <p class="breakdown-item-formula">(F / a) + e × P</p>
+                </div>
+
+                <div>
+                  <p class="breakdown-item-label">Profit</p>
+                  <p id="out-bd-profit" class="breakdown-item-value tabular-nums">—</p>
+                  <p class="breakdown-item-formula">p × P</p>
+                </div>
+
+                <div>
+                  <p class="breakdown-item-label">Total (Benefits + Exp + Profit)</p>
+                  <p id="out-bd-total" class="breakdown-item-value tabular-nums">—</p>
+                  <p class="breakdown-item-formula">Equals P</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="formulas-section" class="panel" aria-labelledby="formulas-heading">
+            <div class="panel-header">
+              <h2 id="formulas-heading" class="panel-title">How This Was Calculated</h2>
+              <p class="panel-subtitle">Equation of value and actuarial formulas evaluated with your numbers</p>
+            </div>
+
+            <ol class="formula-steps">
+              <li class="formula-step">
+                <p class="formula-step-title">1. Adjusted Mortality &amp; Life Table (Ages 2 to 115)</p>
+                <p class="formula-step-desc">
+                  Each table rate q(a) is scaled by m/100 (capped at 1, with q'(115) = 1), then l(2) = 100,000,
+                  l(a+1) = l(a) × (1 − q'(a)), and d(a) = l(a) × q'(a).
+                </p>
+                <div id="formula-step-1" class="formula-box">—</div>
+              </li>
+
+              <li class="formula-step">
+                <p class="formula-step-title">2. Discount Factor (v), Assurance Factor (A), and Annuity Factor (a)</p>
+                <p class="formula-step-desc">
+                  v = 1 / (1 + i/100); A sums v^(k+1) × d(x+k) / l(x) and a sums v^k × l(x+k) / l(x) for k = 0 to n−1.
+                </p>
+                <div id="formula-step-2" class="formula-box">—</div>
+              </li>
+
+              <li class="formula-step">
+                <p class="formula-step-title">3. Single Net Premium &amp; Annual Net Premium</p>
+                <p class="formula-step-desc">
+                  Expected present value of death benefits divided by the annuity-due factor gives the annual net premium.
+                </p>
+                <div id="formula-step-3" class="formula-box">—</div>
+              </li>
+
+              <li class="formula-step">
+                <p class="formula-step-title">4. Equation of Value &amp; Annual Office Premium (P)</p>
+                <p class="formula-step-desc">
+                  PV of office premiums equals PV of benefits + initial expense F + PV of percentage expenses and profit:
+                  P × a = S × A + F + e × P × a + p × P × a.
+                </p>
+                <div id="formula-step-4" class="formula-box">—</div>
+              </li>
+
+              <li class="formula-step">
+                <p class="formula-step-title">5. Annual Breakdown Check</p>
+                <p class="formula-step-desc">
+                  Dividing the equation of value by a splits P into annual benefit cost, expenses, and profit margin.
+                </p>
+                <div id="formula-step-5" class="formula-box">—</div>
+              </li>
+            </ol>
+          </section>
+        </div>
+      </div>
+
+      <!-- Full-Width Year-by-Year Table -->
+      <section id="schedule-section" class="panel schedule-panel" aria-labelledby="schedule-heading">
+        <div class="panel-header">
+          <h2 id="schedule-heading" class="panel-title">Year-by-Year Actuarial Schedule (k = 0 to n − 1)</h2>
+          <p class="panel-subtitle">
+            Each row shows policy year k+1, age x+k, life table quantities l(x+k) and d(x+k), discount factor v^k,
+            and exact summation terms for A and a.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Policy year (k+1)</th>
+                <th>Age (x+k)</th>
+                <th class="num">l(x+k)</th>
+                <th class="num">d(x+k)</th>
+                <th class="num">v^k</th>
+                <th class="num">Discounted death benefit term</th>
+                <th class="num">Annuity term</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-tbody" class="tabular-nums"></tbody>
+            <tfoot id="schedule-tfoot" class="tabular-nums"></tfoot>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Indian Assured Lives Mortality (2012-14) · Male, Medically Underwritten, Age Last Birthday</span>
+      <span>All intermediate values unrounded; displayed Rupee outputs rounded to 2 decimals</span>
+    </footer>
+
+    <script>
+      (function () {
+        'use strict';
+
+        /* =====================================================================
+           1. MORTALITY TABLE DATA
+           Indian Assured Lives Mortality (2012-14), male, medically underwritten,
+           age last birthday (Ages 2 to 115).
+           ===================================================================== */
+        const IALM_2012_14_RAW = [
+          [2, 0.000915],
+          [3, 0.00047],
+          [4, 0.000271],
+          [5, 0.000185],
+          [6, 0.000152],
+          [7, 0.000149],
+          [8, 0.000167],
+          [9, 0.000206],
+          [10, 0.000265],
+          [11, 0.000341],
+          [12, 0.000429],
+          [13, 0.000522],
+          [14, 0.000614],
+          [15, 0.000698],
+          [16, 0.00077],
+          [17, 0.000829],
+          [18, 0.000874],
+          [19, 0.000905],
+          [20, 0.000924],
+          [21, 0.000934],
+          [22, 0.000937],
+          [23, 0.000936],
+          [24, 0.000933],
+          [25, 0.000931],
+          [26, 0.000931],
+          [27, 0.000934],
+          [28, 0.000942],
+          [29, 0.000956],
+          [30, 0.000977],
+          [31, 0.001005],
+          [32, 0.001042],
+          [33, 0.001086],
+          [34, 0.00114],
+          [35, 0.001202],
+          [36, 0.001275],
+          [37, 0.001358],
+          [38, 0.001453],
+          [39, 0.00156],
+          [40, 0.00168],
+          [41, 0.001815],
+          [42, 0.001969],
+          [43, 0.002144],
+          [44, 0.002345],
+          [45, 0.002579],
+          [46, 0.002851],
+          [47, 0.003168],
+          [48, 0.003536],
+          [49, 0.003958],
+          [50, 0.004436],
+          [51, 0.004969],
+          [52, 0.00555],
+          [53, 0.006174],
+          [54, 0.006831],
+          [55, 0.007513],
+          [56, 0.008212],
+          [57, 0.008925],
+          [58, 0.009651],
+          [59, 0.010393],
+          [60, 0.011162],
+          [61, 0.011969],
+          [62, 0.012831],
+          [63, 0.013765],
+          [64, 0.014792],
+          [65, 0.015932],
+          [66, 0.017206],
+          [67, 0.018635],
+          [68, 0.02024],
+          [69, 0.02204],
+          [70, 0.024058],
+          [71, 0.026314],
+          [72, 0.028832],
+          [73, 0.031638],
+          [74, 0.034757],
+          [75, 0.038221],
+          [76, 0.042061],
+          [77, 0.046316],
+          [78, 0.051024],
+          [79, 0.056231],
+          [80, 0.061985],
+          [81, 0.068638],
+          [82, 0.07535],
+          [83, 0.083082],
+          [84, 0.091601],
+          [85, 0.100979],
+          [86, 0.111291],
+          [87, 0.122616],
+          [88, 0.135037],
+          [89, 0.148639],
+          [90, 0.163507],
+          [91, 0.179726],
+          [92, 0.19738],
+          [93, 0.216547],
+          [94, 0.237302],
+          [95, 0.259706],
+          [96, 0.283813],
+          [97, 0.309659],
+          [98, 0.337265],
+          [99, 0.36663],
+          [100, 0.397733],
+          [101, 0.430529],
+          [102, 0.46495],
+          [103, 0.500904],
+          [104, 0.538278],
+          [105, 0.576942],
+          [106, 0.616752],
+          [107, 0.657553],
+          [108, 0.699191],
+          [109, 0.741515],
+          [110, 0.784383],
+          [111, 0.827673],
+          [112, 0.871285],
+          [113, 0.915145],
+          [114, 0.959214],
+          [115, 1]
+        ];
+
+        const TABLE_MIN_AGE = 2;
+        const TABLE_MAX_AGE = 115;
+
+        const DEFAULTS = {
+          x: '30',
+          n: '20',
+          S: '1000000',
+          i: '5',
+          m: '75',
+          e: '10',
+          p: '5',
+          F: '500'
+        };
+
+        /* =====================================================================
+           2. INDIAN NUMBER FORMATTING HELPERS
+           Formats Rupee outputs to 2 decimal places using Indian grouping
+           (e.g. ₹1,41,321.89) ONLY when displaying values on screen.
+           ===================================================================== */
+        const inrFormatter = new Intl.NumberFormat('en-IN', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+
+        const inrNumberFormatter = new Intl.NumberFormat('en-IN', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+
+        function formatINR(value) {
+          if (!Number.isFinite(value)) return '—';
+          return '₹' + inrFormatter.format(value);
+        }
+
+        function formatIndianNumber(value, decimals) {
+          if (!Number.isFinite(value)) return '—';
+          if (decimals === 2) {
+            return inrNumberFormatter.format(value);
+          }
+          return value.toFixed(decimals);
+        }
+
+        /* =====================================================================
+           3. LIFE TABLE CONSTRUCTION (NO INTERMEDIATE ROUNDING)
+           For each age a from 2 to 115:
+             - q'(a) = 1 if a = 115, else MIN(1, q(a) * m / 100)
+             - l(2) = 100,000
+             - d(a) = l(a) * q'(a)
+             - l(a + 1) = l(a) * (1 - q'(a))
+           ===================================================================== */
+        function buildAdjustedLifeTable(mortalityMultiplierPct) {
+          const tableByAge = new Map();
+          let currentL = 100000; // Radix l(2) = 100,000
+
+          for (let idx = 0; idx < IALM_2012_14_RAW.length; idx++) {
+            const age = IALM_2012_14_RAW[idx][0];
+            const baseQx = IALM_2012_14_RAW[idx][1];
+
+            // Adjusted mortality probability q'(a):
+            // At the limiting age 115, probability of death within the year is 1.
+            // At all earlier ages, scale table q(a) by m/100 and cap at 1.
+            const adjustedQx =
+              age === 115 ? 1 : Math.min(1, baseQx * (mortalityMultiplierPct / 100));
+
+            // Expected deaths d(a) between age a and a + 1
+            const dx = currentL * adjustedQx;
+
+            tableByAge.set(age, {
+              age: age,
+              baseQx: baseQx,
+              adjustedQx: adjustedQx,
+              lx: currentL,
+              dx: dx
+            });
+
+            // Survivors reaching exact age a + 1
+            currentL = currentL * (1 - adjustedQx);
+          }
+
+          return tableByAge;
+        }
+
+        /* =====================================================================
+           4. INPUT PARSING & VALIDATION
+           Enforces every constraint cleanly and prevents NaN anywhere.
+           ===================================================================== */
+        function readAndValidateInputs() {
+          const raw = {
+            x: document.getElementById('input-x').value.trim(),
+            n: document.getElementById('input-n').value.trim(),
+            S: document.getElementById('input-S').value.trim(),
+            i: document.getElementById('input-i').value.trim(),
+            m: document.getElementById('input-m').value.trim(),
+            e: document.getElementById('input-e').value.trim(),
+            p: document.getElementById('input-p').value.trim(),
+            F: document.getElementById('input-F').value.trim()
+          };
+
+          const parseField = function (str) {
+            if (str === '') return NaN;
+            return Number(str);
+          };
+
+          const values = {
+            x: parseField(raw.x),
+            n: parseField(raw.n),
+            S: parseField(raw.S),
+            i: parseField(raw.i),
+            m: parseField(raw.m),
+            e: parseField(raw.e),
+            p: parseField(raw.p),
+            F: parseField(raw.F)
+          };
+
+          const fieldErrors = {};
+          const summaryErrors = [];
+
+          function addError(field, message) {
+            if (!fieldErrors[field]) {
+              fieldErrors[field] = message;
+            }
+            summaryErrors.push(message);
+          }
+
+          // Age x: integer between 18 and 65, and inside table range [2, 115]
+          if (!Number.isFinite(values.x) || !Number.isInteger(values.x)) {
+            addError('x', 'Age at entry x must be a whole integer.');
+          } else if (values.x < 18 || values.x > 65 || values.x < TABLE_MIN_AGE || values.x > TABLE_MAX_AGE) {
+            addError('x', 'Age at entry x must be between 18 and 65 (within table range 2 to 115).');
+          }
+
+          // Policy term n: integer >= 1, and x + n <= 115
+          if (!Number.isFinite(values.n) || !Number.isInteger(values.n) || values.n < 1) {
+            addError('n', 'Policy term n must be a whole integer of at least 1 year.');
+          } else if (Number.isInteger(values.x) && values.x + values.n > TABLE_MAX_AGE) {
+            addError(
+              'n',
+              'x + n (' +
+                (values.x + values.n) +
+                ') must not exceed 115. Maximum term for age ' +
+                values.x +
+                ' is ' +
+                (TABLE_MAX_AGE - values.x) +
+                ' years.'
+            );
+          }
+
+          // Sum assured S > 0
+          if (!Number.isFinite(values.S) || values.S <= 0) {
+            addError('S', 'Sum assured S must be greater than 0.');
+          }
+
+          // Interest rate i (must keep 1 + i/100 > 0; require finite and > -100, typically >= 0)
+          if (!Number.isFinite(values.i) || values.i <= -100) {
+            addError('i', 'Interest rate i must be a valid number greater than -100%.');
+          }
+
+          // Mortality multiplier m > 0
+          if (!Number.isFinite(values.m) || values.m <= 0) {
+            addError('m', 'Mortality multiplier m must be greater than 0.');
+          }
+
+          // Expense loading e and Profit loading p: valid finite numbers, and e + p < 100
+          const eValid = Number.isFinite(values.e) && values.e >= 0;
+          const pValid = Number.isFinite(values.p) && values.p >= 0;
+
+          if (!eValid) {
+            addError('e', 'Expense loading e must be a non-negative number.');
+          }
+          if (!pValid) {
+            addError('p', 'Profit loading p must be a non-negative number.');
+          }
+          if (eValid && pValid && values.e + values.p >= 100) {
+            const msg = 'Expense loading + profit loading (e + p = ' + (values.e + values.p) + '%) must be less than 100%.';
+            addError('e', msg);
+            if (!fieldErrors.p) fieldErrors.p = msg;
+          }
+
+          // Fixed initial expense F: finite number >= 0
+          if (!Number.isFinite(values.F) || values.F < 0) {
+            addError('F', 'Fixed initial expense F must be 0 or greater.');
+          }
+
+          return {
+            isValid: summaryErrors.length === 0,
+            values: values,
+            fieldErrors: fieldErrors,
+            summaryErrors: summaryErrors
+          };
+        }
+
+        /* =====================================================================
+           5. ACTUARIAL PREMIUM ENGINE (EXACT FORMULAS, FULL PRECISION)
+           - v = 1 / (1 + i/100)
+           - A = SUM_{k=0}^{n-1} [ v^(k+1) * d(x+k) / l(x) ]
+           - a = SUM_{k=0}^{n-1} [ v^k * l(x+k) / l(x) ]
+           - Single net premium = S * A
+           - Annual net premium = S * A / a
+           - Office premium P = (S * A + F) / (a * (1 - e/100 - p/100))
+           - Breakdown:
+               benefits = S * A / a
+               expenses = (F / a) + (e/100) * P
+               profit   = (p/100) * P
+           ===================================================================== */
+        function calculateTermAssurance(vals) {
+          const lifeTable = buildAdjustedLifeTable(vals.m);
+          const entryRow = lifeTable.get(vals.x);
+
+          if (!entryRow || entryRow.lx <= 0) {
+            return {
+              error:
+                'l(' +
+                vals.x +
+                ') is 0 under this mortality multiplier (everyone died before age ' +
+                vals.x +
+                '), so premiums cannot be computed.'
+            };
+          }
+
+          // Annual discount factor v = 1 / (1 + i/100)
+          const interestDecimal = vals.i / 100;
+          const v = 1 / (1 + interestDecimal);
+          const lx = entryRow.lx;
+
+          let A = 0; // PV of 1 payable at end of year of death
+          let a = 0; // PV of 1 paid annually in advance while alive
+          const rows = [];
+
+          // Loop over each policy year k = 0 to n - 1
+          for (let k = 0; k < vals.n; k++) {
+            const ageAtYearStart = vals.x + k;
+            const row = lifeTable.get(ageAtYearStart);
+
+            // Discount factor for premium paid at start of year k: v^k
+            const vk = Math.pow(v, k);
+
+            // Discount factor for death benefit paid at end of year k + 1: v^(k+1)
+            const vkPlus1 = Math.pow(v, k + 1);
+
+            // Term inside A: v^(k+1) * d(x+k) / l(x)
+            const benefitTerm = (vkPlus1 * row.dx) / lx;
+
+            // Term inside a: v^k * l(x+k) / l(x)
+            const annuityTerm = (vk * row.lx) / lx;
+
+            A += benefitTerm;
+            a += annuityTerm;
+
+            rows.push({
+              policyYear: k + 1,
+              age: ageAtYearStart,
+              lxPlusK: row.lx,
+              dxPlusK: row.dx,
+              vk: vk,
+              benefitTerm: benefitTerm,
+              annuityTerm: annuityTerm
+            });
+          }
+
+          if (!(a > 0) || !Number.isFinite(A) || !Number.isFinite(a)) {
+            return { error: 'Annuity factor a must be positive to compute level premiums.' };
+          }
+
+          const singleNetPremium = vals.S * A;
+          const annualNetPremium = (vals.S * A) / a;
+
+          // Equation of value: P * a = S * A + F + (e/100)*P*a + (p/100)*P*a
+          const eDec = vals.e / 100;
+          const pDec = vals.p / 100;
+          const netRetentionFactor = 1 - eDec - pDec;
+
+          const officePremium = (vals.S * A + vals.F) / (a * netRetentionFactor);
+
+          // Breakdown of annual office premium P (sum equals P exactly)
+          const benefitsPart = annualNetPremium; // S * A / a
+          const expensesPart = vals.F / a + eDec * officePremium;
+          const profitPart = pDec * officePremium;
+          const breakdownTotal = benefitsPart + expensesPart + profitPart;
+
+          return {
+            entryRow: entryRow,
+            v: v,
+            A: A,
+            a: a,
+            singleNetPremium: singleNetPremium,
+            annualNetPremium: annualNetPremium,
+            officePremium: officePremium,
+            benefitsPart: benefitsPart,
+            expensesPart: expensesPart,
+            profitPart: profitPart,
+            breakdownTotal: breakdownTotal,
+            rows: rows
+          };
+        }
+
+        /* =====================================================================
+           6. DOM RENDERING
+           ===================================================================== */
+        const FIELD_KEYS = ['x', 'n', 'S', 'i', 'm', 'e', 'p', 'F'];
+
+        function clearOutputsWithError(errors) {
+          document.getElementById('results-subtitle').textContent = 'Fix input errors to calculate';
+
+          const banner = document.getElementById('validation-banner');
+          const list = document.getElementById('validation-list');
+          list.innerHTML = '';
+          errors.forEach(function (msg) {
+            const li = document.createElement('li');
+            li.textContent = msg;
+            list.appendChild(li);
+          });
+          banner.classList.add('visible');
+
+          [
+            'out-single-net',
+            'out-annual-net',
+            'out-office',
+            'out-bd-benefits',
+            'out-bd-expenses',
+            'out-bd-profit',
+            'out-bd-total',
+            'formula-step-1',
+            'formula-step-2',
+            'formula-step-3',
+            'formula-step-4',
+            'formula-step-5'
+          ].forEach(function (id) {
+            document.getElementById(id).textContent = '—';
+          });
+
+          const tbody = document.getElementById('schedule-tbody');
+          const tfoot = document.getElementById('schedule-tfoot');
+          tbody.innerHTML =
+            '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:18px;">Enter valid policy parameters above to view the year-by-year table.</td></tr>';
+          tfoot.innerHTML = '';
+        }
+
+        function renderValidCalculation(vals, res) {
+          document.getElementById('validation-banner').classList.remove('visible');
+          document.getElementById('validation-list').innerHTML = '';
+
+          document.getElementById('results-subtitle').textContent =
+            'Entry age ' +
+            vals.x +
+            ' · Term ' +
+            vals.n +
+            ' years · Sum assured ' +
+            formatINR(vals.S) +
+            ' · Mortality ' +
+            vals.m +
+            '% of IALM 2012-14';
+
+          // Primary outputs (displayed rounded to 2 decimals in Indian number format)
+          document.getElementById('out-single-net').textContent = formatINR(res.singleNetPremium);
+          document.getElementById('out-annual-net').textContent = formatINR(res.annualNetPremium);
+          document.getElementById('out-office').textContent = formatINR(res.officePremium);
+
+          // Breakdown
+          document.getElementById('out-bd-benefits').textContent = formatINR(res.benefitsPart);
+          document.getElementById('out-bd-expenses').textContent = formatINR(res.expensesPart);
+          document.getElementById('out-bd-profit').textContent = formatINR(res.profitPart);
+          document.getElementById('out-bd-total').textContent = formatINR(res.breakdownTotal);
+
+          // "How this was calculated" with actual numbers
+          document.getElementById('formula-step-1').textContent =
+            'm = ' +
+            vals.m +
+            '%  ⇒  q\'(' +
+            vals.x +
+            ') = min(1, ' +
+            res.entryRow.baseQx.toFixed(6) +
+            ' × ' +
+            (vals.m / 100).toFixed(4) +
+            ') = ' +
+            res.entryRow.adjustedQx.toFixed(6) +
+            '\n' +
+            'l(' +
+            vals.x +
+            ') = ' +
+            formatIndianNumber(res.entryRow.lx, 2) +
+            '   |   d(' +
+            vals.x +
+            ') = ' +
+            formatIndianNumber(res.entryRow.dx, 2);
+
+          document.getElementById('formula-step-2').textContent =
+            'v = 1 / (1 + ' +
+            vals.i +
+            '/100) = ' +
+            res.v.toFixed(6) +
+            '\n' +
+            'A = Σ_{k=0..' +
+            (vals.n - 1) +
+            '} [ v^(k+1) × d(' +
+            vals.x +
+            '+k) / l(' +
+            vals.x +
+            ') ] = ' +
+            res.A.toFixed(6) +
+            '\n' +
+            'a = Σ_{k=0..' +
+            (vals.n - 1) +
+            '} [ v^k × l(' +
+            vals.x +
+            '+k) / l(' +
+            vals.x +
+            ') ] = ' +
+            res.a.toFixed(6);
+
+          document.getElementById('formula-step-3').textContent =
+            'Single net premium = S × A = ' +
+            formatINR(vals.S) +
+            ' × ' +
+            res.A.toFixed(6) +
+            ' = ' +
+            formatINR(res.singleNetPremium) +
+            '\n' +
+            'Annual net premium = (S × A) / a = ' +
+            formatINR(res.singleNetPremium) +
+            ' / ' +
+            res.a.toFixed(6) +
+            ' = ' +
+            formatINR(res.annualNetPremium);
+
+          const eDec = vals.e / 100;
+          const pDec = vals.p / 100;
+          const denomFactor = 1 - eDec - pDec;
+
+          document.getElementById('formula-step-4').textContent =
+            'P × a = S × A + F + e×P×a + p×P×a\n' +
+            'P = (S × A + F) / (a × (1 − e/100 − p/100))\n' +
+            'P = (' +
+            formatINR(res.singleNetPremium) +
+            ' + ' +
+            formatINR(vals.F) +
+            ') / (' +
+            res.a.toFixed(6) +
+            ' × (1 − ' +
+            eDec.toFixed(4) +
+            ' − ' +
+            pDec.toFixed(4) +
+            '))\n' +
+            'P = ' +
+            formatINR(res.singleNetPremium + vals.F) +
+            ' / (' +
+            res.a.toFixed(6) +
+            ' × ' +
+            denomFactor.toFixed(4) +
+            ') = ' +
+            formatINR(res.officePremium);
+
+          document.getElementById('formula-step-5').textContent =
+            'Benefits (S×A/a) = ' +
+            formatINR(res.benefitsPart) +
+            '  |  Expenses (F/a + e×P) = ' +
+            formatINR(res.expensesPart) +
+            '  |  Profit (p×P) = ' +
+            formatINR(res.profitPart) +
+            '\n' +
+            'Sum = ' +
+            formatINR(res.benefitsPart) +
+            ' + ' +
+            formatINR(res.expensesPart) +
+            ' + ' +
+            formatINR(res.profitPart) +
+            ' = ' +
+            formatINR(res.breakdownTotal);
+
+          // Year-by-year table rows
+          const tbody = document.getElementById('schedule-tbody');
+          const fragment = document.createDocumentFragment();
+
+          res.rows.forEach(function (r) {
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+              '<td>' +
+              r.policyYear +
+              '</td>' +
+              '<td>' +
+              r.age +
+              '</td>' +
+              '<td class="num">' +
+              formatIndianNumber(r.lxPlusK, 2) +
+              '</td>' +
+              '<td class="num">' +
+              formatIndianNumber(r.dxPlusK, 2) +
+              '</td>' +
+              '<td class="num">' +
+              r.vk.toFixed(6) +
+              '</td>' +
+              '<td class="num">' +
+              r.benefitTerm.toFixed(6) +
+              '</td>' +
+              '<td class="num">' +
+              r.annuityTerm.toFixed(6) +
+              '</td>';
+            fragment.appendChild(tr);
+          });
+
+          tbody.innerHTML = '';
+          tbody.appendChild(fragment);
+
+          // Totals row for A and a
+          document.getElementById('schedule-tfoot').innerHTML =
+            '<tr>' +
+            '<td colspan="5">Totals (A = Σ discounted death benefit terms, a = Σ annuity terms)</td>' +
+            '<td class="num">A = ' +
+            res.A.toFixed(6) +
+            '</td>' +
+            '<td class="num">a = ' +
+            res.a.toFixed(6) +
+            '</td>' +
+            '</tr>';
+        }
+
+        function updateCalculator() {
+          const validation = readAndValidateInputs();
+
+          // Update per-field error borders and messages
+          FIELD_KEYS.forEach(function (key) {
+            const inputEl = document.getElementById('input-' + key);
+            const errEl = document.getElementById('error-' + key);
+            const msg = validation.fieldErrors[key] || '';
+            errEl.textContent = msg;
+            if (msg) {
+              inputEl.classList.add('is-invalid');
+              inputEl.setAttribute('aria-invalid', 'true');
+            } else {
+              inputEl.classList.remove('is-invalid');
+              inputEl.removeAttribute('aria-invalid');
+            }
+          });
+
+          if (!validation.isValid) {
+            clearOutputsWithError(validation.summaryErrors);
+            return;
+          }
+
+          const result = calculateTermAssurance(validation.values);
+          if (result.error) {
+            clearOutputsWithError([result.error]);
+            return;
+          }
+
+          renderValidCalculation(validation.values, result);
+        }
+
+        function resetToDefaults() {
+          FIELD_KEYS.forEach(function (key) {
+            document.getElementById('input-' + key).value = DEFAULTS[key];
+          });
+          updateCalculator();
+        }
+
+        // Attach live input listeners and Reset button handler
+        FIELD_KEYS.forEach(function (key) {
+          document.getElementById('input-' + key).addEventListener('input', updateCalculator);
+        });
+        document.getElementById('reset-btn').addEventListener('click', resetToDefaults);
+
+        // Initial render on page load
+        updateCalculator();
+      })();
+    </script>
+  </body>
+</html>
